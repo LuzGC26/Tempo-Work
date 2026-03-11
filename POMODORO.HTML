@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="es" class="text-base">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TempoWork – Plataforma de Productividad</title>
+    
+    <!-- Google Fonts: Inter para una tipografía limpia y moderna -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS para el diseño -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Phosphor Icons para íconos modernos -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Configuración personalizada de Tailwind y estilos extra -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: 'var(--brand-50)',
+                            100: 'var(--brand-100)',
+                            200: 'var(--brand-200)',
+                            500: 'var(--brand-500)',
+                            600: 'var(--brand-600)',
+                            700: 'var(--brand-700)',
+                            800: 'var(--brand-800)',
+                            900: 'var(--brand-900)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Variables CSS para temas dinámicos */
+        :root {
+            /* Tema Azul (Por defecto) */
+            --brand-50: #f0f9ff; --brand-100: #e0f2fe; --brand-200: #bae6fd;
+            --brand-500: #0ea5e9; --brand-600: #0284c7; --brand-700: #0369a1;
+            --brand-800: #075985; --brand-900: #0c4a6e;
+        }
+        
+        html.theme-green {
+            --brand-50: #f0fdf4; --brand-100: #dcfce7; --brand-200: #bbf7d0;
+            --brand-500: #22c55e; --brand-600: #16a34a; --brand-700: #15803d;
+            --brand-800: #166534; --brand-900: #14532d;
+        }
+
+        html.theme-purple {
+            --brand-50: #faf5ff; --brand-100: #f3e8ff; --brand-200: #e9d5ff;
+            --brand-500: #a855f7; --brand-600: #9333ea; --brand-700: #7e22ce;
+            --brand-800: #6b21a8; --brand-900: #581c87;
+        }
+
+        /* Variables CSS para tamaño de fuente base */
+        html.text-sm { font-size: 14px; }
+        html.text-base { font-size: 16px; }
+        html.text-lg { font-size: 18px; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .toast-enter { animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Chatbot Animations */
+        .chat-open {
+            transform: translateY(0) !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out;
+            fill: both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 h-screen overflow-hidden flex font-sans selection:bg-brand-100 selection:text-brand-900 transition-colors duration-300">
+
+    <!-- CONTENEDOR DE NOTIFICACIONES -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3"></div>
+
+    <!-- PANTALLA DE AUTENTICACIÓN -->
+    <div id="auth-view" class="w-full h-full overflow-y-auto bg-slate-100 dark:bg-slate-950 absolute inset-0 z-40 transition-colors duration-300 p-4 sm:p-8 flex">
+        <div class="glass-card w-full max-w-md p-6 sm:p-8 rounded-2xl m-auto shrink-0">
+            <div class="flex items-center justify-center gap-2 mb-8">
+                <div class="w-10 h-10 bg-brand-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-brand-500/40">
+                    <i class="ph-fill ph-check-square-offset text-2xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">TempoWork</h1>
+            </div>
+
+            <!-- Formulario de Login -->
+            <form id="login-form" class="space-y-5 fade-in">
+                <h2 class="text-xl font-semibold text-center text-slate-700 dark:text-slate-200">Iniciar Sesión</h2>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Correo Electrónico</label>
+                    <input type="email" id="login-email" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Contraseña</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required class="w-full px-4 py-2.5 pr-10 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all">
+                        <button type="button" onclick="togglePasswordVisibility('login-password', 'login-eye')" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-brand-600 transition-colors">
+                            <i class="ph ph-eye text-xl" id="login-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-medium py-2.5 rounded-lg transition-colors shadow-md shadow-brand-500/30">
+                    Entrar a mi plataforma
+                </button>
+                <p class="text-center text-sm text-slate-500 dark:text-slate-400 mt-4">
+                    ¿No tienes cuenta? <a href="#" id="show-register" class="text-brand-600 hover:text-brand-500 font-medium">Regístrate</a>
+                </p>
+            </form>
+
+            <!-- Formulario de Registro -->
+            <form id="register-form" class="space-y-5 hidden fade-in">
+                <h2 class="text-xl font-semibold text-center text-slate-700 dark:text-slate-200">Crear Cuenta</h2>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Nombre Completo</label>
+                    <input type="text" id="reg-name" required placeholder="Ej. Juan Pérez" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Correo Electrónico</label>
+                    <input type="email" id="reg-email" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Contraseña</label>
+                    <div class="relative">
+                        <input type="password" id="reg-password" required class="w-full px-4 py-2.5 pr-10 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none transition-all">
+                        <button type="button" onclick="togglePasswordVisibility('reg-password', 'reg-eye')" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-brand-600 transition-colors">
+                            <i class="ph ph-eye text-xl" id="reg-eye"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Mín. 8 caracteres, 1 mayúscula, 1 número y 1 símbolo (!@#$%).</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Perfil / Rol</label>
+                    <select id="reg-role" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 outline-none transition-all">
+                        <option value="Estudiante">Estudiante</option>
+                        <option value="Docente">Docente</option>
+                        <option value="Colaborador">Colaborador</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white font-medium py-2.5 rounded-lg transition-colors shadow-md">
+                    Registrarse
+                </button>
+                <p class="text-center text-sm text-slate-500 dark:text-slate-400 mt-4">
+                    ¿Ya tienes cuenta? <a href="#" id="show-login" class="text-brand-600 hover:text-brand-500 font-medium">Iniciar sesión</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- APLICACIÓN PRINCIPAL (DASHBOARD) -->
+    <div id="app-view" class="w-full h-full flex hidden">
+        
+        <!-- Menú Lateral -->
+        <aside class="w-64 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col shadow-sm z-10 hidden md:flex transition-colors duration-300">
+            <div class="h-16 flex items-center px-6 border-b border-slate-100 dark:border-slate-700">
+                <div class="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center text-white mr-3 shadow-md shadow-brand-500/40">
+                    <i class="ph-fill ph-check-square-offset text-xl"></i>
+                </div>
+                <span class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">TempoWork</span>
+            </div>
+            
+            <nav class="flex-1 py-6 px-4 space-y-2">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 transition-colors">
+                    <i class="ph ph-squares-four text-xl"></i> Dashboard
+                </button>
+                <button onclick="switchTab('tareas')" id="nav-tareas" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                    <i class="ph ph-list-checks text-xl"></i> Mis Tareas
+                </button>
+                <button onclick="switchTab('historial')" id="nav-historial" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                    <i class="ph ph-clock-counter-clockwise text-xl"></i> Historial
+                </button>
+                <button onclick="switchTab('perfil')" id="nav-perfil" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                    <i class="ph ph-user text-xl"></i> Mi Perfil
+                </button>
+                <button onclick="switchTab('configuracion')" id="nav-configuracion" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                    <i class="ph ph-gear text-xl"></i> Configuración
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-100 dark:border-slate-700">
+                <button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                    <i class="ph ph-sign-out text-lg"></i> Cerrar Sesión
+                </button>
+            </div>
+        </aside>
+
+        <!-- Contenido Principal -->
+        <main class="flex-1 h-full overflow-y-auto bg-slate-50 dark:bg-slate-900 relative transition-colors duration-300">
+            
+            <!-- Menú móvil -->
+            <div class="md:hidden flex items-center justify-between p-4 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-20 transition-colors duration-300">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center text-white shadow-md shadow-brand-500/40">
+                        <i class="ph-fill ph-check-square-offset text-xl"></i>
+                    </div>
+                    <span class="font-bold text-slate-900 dark:text-white">TempoWork</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center cursor-pointer" onclick="switchTab('perfil')">
+                        <img id="mobile-avatar-img" src="" class="w-full h-full object-cover hidden">
+                        <i class="ph ph-user text-slate-500 dark:text-slate-400" id="mobile-avatar-icon"></i>
+                    </div>
+                    <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="p-2 text-slate-600 dark:text-slate-300">
+                        <i class="ph ph-list text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Dropdown móvil -->
+            <div id="mobile-menu" class="hidden md:hidden absolute w-full bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shadow-lg z-20 flex flex-col">
+                <button onclick="switchTab('dashboard'); document.getElementById('mobile-menu').classList.add('hidden')" class="px-6 py-4 border-b dark:border-slate-700 text-left flex items-center gap-3 text-slate-700 dark:text-slate-200"><i class="ph ph-squares-four text-xl"></i> Dashboard</button>
+                <button onclick="switchTab('tareas'); document.getElementById('mobile-menu').classList.add('hidden')" class="px-6 py-4 border-b dark:border-slate-700 text-left flex items-center gap-3 text-slate-700 dark:text-slate-200"><i class="ph ph-list-checks text-xl"></i> Tareas</button>
+                <button onclick="switchTab('historial'); document.getElementById('mobile-menu').classList.add('hidden')" class="px-6 py-4 border-b dark:border-slate-700 text-left flex items-center gap-3 text-slate-700 dark:text-slate-200"><i class="ph ph-clock-counter-clockwise text-xl"></i> Historial</button>
+                <button onclick="switchTab('perfil'); document.getElementById('mobile-menu').classList.add('hidden')" class="px-6 py-4 border-b dark:border-slate-700 text-left flex items-center gap-3 text-slate-700 dark:text-slate-200"><i class="ph ph-user text-xl"></i> Perfil</button>
+                <button onclick="switchTab('configuracion'); document.getElementById('mobile-menu').classList.add('hidden')" class="px-6 py-4 border-b dark:border-slate-700 text-left flex items-center gap-3 text-slate-700 dark:text-slate-200"><i class="ph ph-gear text-xl"></i> Configuración</button>
+                <button onclick="logout()" class="px-6 py-4 text-left text-red-600 dark:text-red-400 flex items-center gap-3"><i class="ph ph-sign-out text-xl"></i> Cerrar Sesión</button>
+            </div>
+
+            <div class="p-6 md:p-10 max-w-6xl mx-auto w-full">
+                
+                <!-- SECCIÓN: DASHBOARD -->
+                <section id="sec-dashboard" class="fade-in block">
+                    <header class="mb-8">
+                        <div>
+                            <h2 class="text-2xl md:text-3xl font-bold text-slate-800 dark:text-white">Hola, <span id="user-greeting" class="text-brand-600 dark:text-brand-400">Usuario</span></h2>
+                            <p class="text-slate-500 dark:text-slate-400 mt-1">Es hora de concentrarse y avanzar en tus metas con TempoWork.</p>
+                        </div>
+                    </header>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <!-- Temporizador -->
+                        <div class="lg:col-span-2 flex flex-col gap-6">
+                            <div class="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col items-center relative overflow-hidden transition-colors">
+                                <div class="absolute -top-24 -right-24 w-48 h-48 bg-brand-500 dark:bg-brand-600 rounded-full blur-3xl opacity-20 pointer-events-none"></div>
+                                
+                                <!-- Tarea Activa -->
+                                <div class="w-full max-w-sm mb-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm rounded-xl p-3 flex items-center justify-between relative z-10 transition-all" id="active-task-container">
+                                    <div class="flex items-center gap-3 overflow-hidden w-full">
+                                        <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center shrink-0 transition-colors" id="active-task-icon">
+                                            <i class="ph-fill ph-target text-lg"></i>
+                                        </div>
+                                        <div class="truncate flex-1">
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider">Tarea Activa</p>
+                                            <p class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate" id="active-task-name">Ninguna seleccionada</p>
+                                        </div>
+                                    </div>
+                                    <button id="btn-complete-active" onclick="completeActiveTask()" class="hidden ml-2 bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-900 p-2 rounded-lg transition-colors shrink-0" title="Marcar como completada">
+                                        <i class="ph-fill ph-check-circle text-xl"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Selectores de Tiempo -->
+                                <div class="flex gap-2 bg-slate-100 dark:bg-slate-900 p-1.5 rounded-lg mb-8 relative z-10">
+                                    <button onclick="setTimerDuration(5)" id="btn-time-5" class="time-btn px-4 py-1.5 rounded-md text-sm font-medium text-slate-600 dark:text-slate-400 transition-all hover:bg-white dark:hover:bg-slate-800">5 min</button>
+                                    <button onclick="setTimerDuration(15)" id="btn-time-15" class="time-btn px-4 py-1.5 rounded-md text-sm font-medium text-slate-600 dark:text-slate-400 transition-all hover:bg-white dark:hover:bg-slate-800">15 min</button>
+                                    <button onclick="setTimerDuration(25)" id="btn-time-25" class="time-btn px-4 py-1.5 rounded-md text-sm font-medium bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 shadow-sm transition-all">25 min</button>
+                                </div>
+
+                                <!-- Display del Reloj -->
+                                <div class="text-7xl md:text-9xl font-bold font-mono text-slate-800 dark:text-slate-100 tracking-tighter mb-10 relative z-10 drop-shadow-sm" id="timer-display">
+                                    25:00
+                                </div>
+
+                                <!-- Controles del Temporizador -->
+                                <div class="flex items-center gap-4 relative z-10">
+                                    <button id="btn-main-action" onclick="toggleTimer()" class="bg-brand-600 hover:bg-brand-700 text-white w-40 py-3.5 rounded-xl font-medium text-lg transition-all shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2">
+                                        <i class="ph-fill ph-play" id="icon-main-action"></i> <span id="text-main-action">Iniciar</span>
+                                    </button>
+                                    <button id="btn-reset" onclick="resetTimer()" class="hidden bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 p-3.5 rounded-xl font-medium transition-all" title="Reiniciar">
+                                        <i class="ph ph-arrow-counter-clockwise text-xl"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Agregar Tarea -->
+                            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 transition-colors">
+                                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-4 uppercase tracking-wider flex items-center gap-2">
+                                    <i class="ph ph-plus-circle text-brand-600 dark:text-brand-400"></i> Nueva Tarea
+                                </h3>
+                                <form id="quick-task-form" class="flex flex-col gap-3">
+                                    <input type="text" id="quick-task-input" required placeholder="Ej. Estudiar Scrum..." class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all">
+                                    <div class="flex gap-3 items-end">
+                                        <div class="flex-1">
+                                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 ml-1">Sesiones necesarias</label>
+                                            <input type="number" id="quick-task-sessions" min="1" value="1" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white px-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all">
+                                        </div>
+                                        <div class="flex-1">
+                                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 ml-1">Minutos por sesión</label>
+                                            <select id="quick-task-duration" required class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white px-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all">
+                                                <option value="5">5 min</option>
+                                                <option value="15">15 min</option>
+                                                <option value="25" selected>25 min</option>
+                                            </select>
+                                        </div>
+                                        <button type="submit" class="bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white px-6 py-2.5 rounded-xl font-medium transition-colors whitespace-nowrap h-[46px]">
+                                            Crear Tarea
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Tareas Pendientes -->
+                            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 flex-1 transition-colors">
+                                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-4 uppercase tracking-wider flex items-center gap-2">
+                                    <i class="ph ph-list-bullets text-brand-600 dark:text-brand-400"></i> Tareas Pendientes
+                                </h3>
+                                <div id="dashboard-tasks-list" class="flex flex-col gap-2 max-h-60 overflow-y-auto pr-2"></div>
+                                <div id="dashboard-empty-tasks" class="text-center py-6 hidden">
+                                    <p class="text-sm text-slate-500 dark:text-slate-400">No hay tareas pendientes.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Consejos de Productividad Predefinidos -->
+                        <div class="flex flex-col gap-6">
+                            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 h-full transition-colors">
+                                <div class="flex items-center justify-between mb-1">
+                                    <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                                        <i class="ph ph-lightbulb text-amber-500"></i> Sugerencias Rápidas
+                                    </h3>
+                                </div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Consejos para mejorar tu enfoque.</p>
+                                <div id="predefined-tasks-container" class="flex flex-col gap-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN: MIS TAREAS -->
+                <section id="sec-tareas" class="fade-in hidden">
+                    <header class="mb-8 flex justify-between items-end">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Mis Tareas</h2>
+                            <p class="text-slate-500 dark:text-slate-400 mt-1">Gestiona tus actividades pendientes y supervisa su progreso.</p>
+                        </div>
+                    </header>
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
+                        <div id="active-tasks-list" class="divide-y divide-slate-100 dark:divide-slate-700 flex flex-col"></div>
+                        <div id="empty-tasks-msg" class="p-10 text-center hidden">
+                            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-900 mb-4 text-slate-400">
+                                <i class="ph ph-clipboard-text text-3xl"></i>
+                            </div>
+                            <h3 class="text-lg font-medium text-slate-700 dark:text-slate-300">No hay tareas pendientes</h3>
+                            <p class="text-slate-500 dark:text-slate-400 mt-1">Crea una nueva tarea desde el Dashboard para comenzar.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN: HISTORIAL -->
+                <section id="sec-historial" class="fade-in hidden">
+                    <header class="mb-8">
+                        <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Historial de Tareas Completadas</h2>
+                        <p class="text-slate-500 dark:text-slate-400 mt-1">Registro de tus actividades finalizadas con éxito.</p>
+                    </header>
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
+                        <div id="history-list" class="divide-y divide-slate-100 dark:divide-slate-700 flex flex-col"></div>
+                        <div id="empty-history-msg" class="p-10 text-center hidden">
+                            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-900 mb-4 text-slate-400">
+                                <i class="ph ph-empty text-3xl"></i>
+                            </div>
+                            <h3 class="text-lg font-medium text-slate-700 dark:text-slate-300">Tu historial está vacío</h3>
+                            <p class="text-slate-500 dark:text-slate-400 mt-1">Completa todas las sesiones de una tarea para que aparezca aquí.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN: PERFIL (Resumen) -->
+                <section id="sec-perfil" class="fade-in hidden">
+                    <header class="mb-8">
+                        <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Mi Perfil</h2>
+                        <p class="text-slate-500 dark:text-slate-400 mt-1">Resumen de tu cuenta y estadísticas en TempoWork.</p>
+                    </header>
+                    <div class="max-w-2xl mx-auto">
+                        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-8 flex flex-col md:flex-row items-center md:items-start gap-8 relative transition-colors">
+                            <div class="flex flex-col items-center shrink-0">
+                                <div id="profile-avatar-container" class="w-32 h-32 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center text-5xl font-bold shadow-inner overflow-hidden border-4 border-white dark:border-slate-800 ring-1 ring-slate-100 dark:ring-slate-700">
+                                    <i class="ph ph-user" id="profile-avatar-icon"></i>
+                                    <img id="profile-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover hidden">
+                                </div>
+                            </div>
+                            <div class="flex-1 text-center md:text-left w-full mt-2">
+                                <h3 id="profile-name" class="text-2xl font-bold text-slate-900 dark:text-white mb-1">Nombre Completo</h3>
+                                <p id="profile-email" class="text-slate-500 dark:text-slate-400 mb-4">correo@ejemplo.com</p>
+                                <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 rounded-full text-sm font-medium uppercase tracking-wide mb-6">
+                                    <i class="ph-fill ph-identification-badge"></i>
+                                    <span id="profile-role">Rol</span>
+                                </div>
+                                <div class="border-t border-slate-100 dark:border-slate-700 pt-6">
+                                    <div class="bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800/50 rounded-xl p-4 flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 flex items-center justify-center text-xl shadow-sm">
+                                                <i class="ph-fill ph-check-circle"></i>
+                                            </div>
+                                            <span class="font-medium text-brand-900 dark:text-brand-100">Tareas Completadas</span>
+                                        </div>
+                                        <span id="stat-tasks" class="text-2xl font-bold text-brand-700 dark:text-brand-400">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN: CONFIGURACIÓN -->
+                <section id="sec-configuracion" class="fade-in hidden">
+                    <header class="mb-8">
+                        <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Configuración</h2>
+                        <p class="text-slate-500 dark:text-slate-400 mt-1">Ajusta la plataforma a tus preferencias y necesidades.</p>
+                    </header>
+
+                    <div class="flex flex-col lg:flex-row gap-6">
+                        <!-- Pestañas Laterales de Configuración -->
+                        <div class="w-full lg:w-64 flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 shrink-0">
+                            <button onclick="switchConfigTab('notificaciones')" id="c-nav-notificaciones" class="c-nav-btn text-left px-4 py-3 rounded-lg font-medium text-sm text-brand-700 bg-brand-50 dark:text-brand-300 dark:bg-brand-900/40 whitespace-nowrap"><i class="ph ph-bell mr-2 text-lg align-bottom"></i> Notificaciones</button>
+                            <button onclick="switchConfigTab('apariencia')" id="c-nav-apariencia" class="c-nav-btn text-left px-4 py-3 rounded-lg font-medium text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"><i class="ph ph-palette mr-2 text-lg align-bottom"></i> Apariencia</button>
+                            <button onclick="switchConfigTab('estadisticas')" id="c-nav-estadisticas" class="c-nav-btn text-left px-4 py-3 rounded-lg font-medium text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"><i class="ph ph-chart-bar mr-2 text-lg align-bottom"></i> Estadísticas</button>
+                            <button onclick="switchConfigTab('cuenta')" id="c-nav-cuenta" class="c-nav-btn text-left px-4 py-3 rounded-lg font-medium text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"><i class="ph ph-user-circle mr-2 text-lg align-bottom"></i> Cuenta</button>
+                            <button onclick="switchConfigTab('seguridad')" id="c-nav-seguridad" class="c-nav-btn text-left px-4 py-3 rounded-lg font-medium text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"><i class="ph ph-shield-check mr-2 text-lg align-bottom"></i> Seguridad</button>
+                            <button onclick="switchConfigTab('info')" id="c-nav-info" class="c-nav-btn text-left px-4 py-3 rounded-lg font-medium text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"><i class="ph ph-info mr-2 text-lg align-bottom"></i> Información</button>
+                        </div>
+
+                        <!-- Contenedor Principal de Configuración -->
+                        <div class="flex-1 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 transition-colors p-6 sm:p-8">
+                            
+                            <!-- TAB: Notificaciones -->
+                            <div id="c-tab-notificaciones" class="c-tab block space-y-6">
+                                <h3 class="text-xl font-bold text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-700 pb-3">Notificaciones y Alertas</h3>
+                                
+                                <div class="flex items-center justify-between py-2">
+                                    <div>
+                                        <p class="font-medium text-slate-800 dark:text-white">Notificaciones de la aplicación</p>
+                                        <p class="text-sm text-slate-500 dark:text-slate-400">Mostrar mensajes visuales (toasts).</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="conf-notif-app" class="sr-only peer" onchange="updateSettings('notifApp', this.checked)">
+                                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+                                    </label>
+                                </div>
+                                
+                                <div class="flex items-center justify-between py-2 border-t border-slate-100 dark:border-slate-700">
+                                    <div>
+                                        <p class="font-medium text-slate-800 dark:text-white">Sonido al terminar sesión</p>
+                                        <p class="text-sm text-slate-500 dark:text-slate-400">Reproducir alarma cuando el temporizador llega a cero.</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="conf-notif-session" class="sr-only peer" onchange="updateSettings('soundSession', this.checked)">
+                                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+                                    </label>
+                                </div>
+
+                                <div class="flex items-center justify-between py-2 border-t border-slate-100 dark:border-slate-700">
+                                    <div>
+                                        <p class="font-medium text-slate-800 dark:text-white">Sonido al iniciar descanso</p>
+                                        <p class="text-sm text-slate-500 dark:text-slate-400">Alerta cuando comienza un tiempo libre.</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="conf-notif-break" class="sr-only peer" onchange="updateSettings('soundBreak', this.checked)">
+                                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+                                    </label>
+                                </div>
+
+                                <div class="pt-4 border-t border-slate-100 dark:border-slate-700">
+                                    <label class="block font-medium text-slate-800 dark:text-white mb-2">Tipo de sonido (Alarma)</label>
+                                    <select id="conf-sound-type" onchange="updateSettings('soundType', this.value)" class="w-full md:w-1/2 px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="beep">Beep (Clásico)</option>
+                                        <option value="campana">Campana (Zen)</option>
+                                        <option value="suave">Alarma Suave</option>
+                                    </select>
+                                    <button onclick="playAlertSound(true)" class="mt-3 text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline"><i class="ph ph-speaker-high"></i> Probar sonido actual</button>
+                                </div>
+                            </div>
+
+                            <!-- TAB: Apariencia -->
+                            <div id="c-tab-apariencia" class="c-tab hidden space-y-6">
+                                <h3 class="text-xl font-bold text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-700 pb-3">Personalizar Interfaz</h3>
+                                
+                                <div class="flex items-center justify-between py-2">
+                                    <div>
+                                        <p class="font-medium text-slate-800 dark:text-white">Modo Oscuro</p>
+                                        <p class="text-sm text-slate-500 dark:text-slate-400">Cambiar entre tema claro y oscuro.</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="conf-dark-mode" class="sr-only peer" onchange="updateSettings('darkMode', this.checked)">
+                                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+                                    </label>
+                                </div>
+
+                                <div class="pt-4 border-t border-slate-100 dark:border-slate-700">
+                                    <label class="block font-medium text-slate-800 dark:text-white mb-3">Color del Temporizador / Tema</label>
+                                    <div class="flex gap-4">
+                                        <button onclick="updateSettings('themeColor', 'blue')" class="w-12 h-12 rounded-full bg-sky-500 border-4 border-white dark:border-slate-800 ring-2 ring-transparent focus:ring-slate-300 hover:scale-105 transition-all shadow-sm" id="theme-btn-blue"></button>
+                                        <button onclick="updateSettings('themeColor', 'green')" class="w-12 h-12 rounded-full bg-green-500 border-4 border-white dark:border-slate-800 ring-2 ring-transparent focus:ring-slate-300 hover:scale-105 transition-all shadow-sm" id="theme-btn-green"></button>
+                                        <button onclick="updateSettings('themeColor', 'purple')" class="w-12 h-12 rounded-full bg-purple-500 border-4 border-white dark:border-slate-800 ring-2 ring-transparent focus:ring-slate-300 hover:scale-105 transition-all shadow-sm" id="theme-btn-purple"></button>
+                                    </div>
+                                </div>
+
+                                <div class="pt-4 border-t border-slate-100 dark:border-slate-700">
+                                    <label class="block font-medium text-slate-800 dark:text-white mb-2">Tamaño de la Letra</label>
+                                    <select id="conf-font-size" onchange="updateSettings('fontSize', this.value)" class="w-full md:w-1/2 px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="text-sm">Pequeño</option>
+                                        <option value="text-base">Mediano</option>
+                                        <option value="text-lg">Grande</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- TAB: Estadísticas -->
+                            <div id="c-tab-estadisticas" class="c-tab hidden space-y-6">
+                                <h3 class="text-xl font-bold text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-700 pb-3">Tus Datos de Productividad</h3>
+                                
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="bg-slate-50 dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-center">
+                                        <p class="text-3xl font-bold text-brand-600 dark:text-brand-400 mb-1" id="stat-panel-tasks">0</p>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Tareas Totales Completadas</p>
+                                    </div>
+                                    <div class="bg-slate-50 dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-center">
+                                        <p class="text-3xl font-bold text-brand-600 dark:text-brand-400 mb-1" id="stat-panel-sessions">0</p>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Sesiones Históricas Realizadas</p>
+                                    </div>
+                                </div>
+
+                                <div class="pt-4 border-t border-slate-100 dark:border-slate-700">
+                                    <button onclick="resetStatistics()" class="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 px-4 py-2 rounded-lg font-medium transition-colors inline-flex items-center gap-2 text-sm border border-transparent hover:border-red-200 dark:hover:border-red-800">
+                                        <i class="ph ph-warning-circle text-lg"></i> Reiniciar mis estadísticas
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- TAB: Cuenta -->
+                            <div id="c-tab-cuenta" class="c-tab hidden">
+                                <h3 class="text-xl font-bold text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-700 pb-3 mb-6">Datos Personales y Contraseña</h3>
+                                
+                                <!-- Avatar -->
+                                <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-8">
+                                    <div class="relative group cursor-pointer shrink-0" title="Haz clic para subir una foto" onclick="document.getElementById('avatar-upload').click()">
+                                        <div id="config-avatar-container" class="w-24 h-24 rounded-full bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center text-3xl font-bold shadow-inner overflow-hidden border-2 border-slate-200 dark:border-slate-700">
+                                            <i class="ph ph-user" id="config-avatar-icon"></i>
+                                            <img id="config-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover hidden">
+                                        </div>
+                                        <div class="absolute inset-0 bg-slate-900/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <i class="ph-fill ph-camera text-white text-xl"></i>
+                                        </div>
+                                        <input type="file" id="avatar-upload" class="hidden" accept="image/*">
+                                    </div>
+                                    <div class="flex-1 text-center sm:text-left w-full">
+                                        <p class="text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">Sube tu foto o elige uno de estos 12 avatares:</p>
+                                        <div class="grid grid-cols-4 sm:grid-cols-6 gap-2 justify-center sm:justify-start max-w-sm mx-auto sm:mx-0">
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Felix&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Felix&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Aneka&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Aneka&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Jocelyn&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Jocelyn&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Jasper&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Jasper&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Zoe&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Zoe&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Liam&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Liam&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Eden&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Eden&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Chase&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Chase&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Sophia&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Sophia&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Mateo&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Mateo&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Ava&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Ava&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                            <button type="button" onclick="setPresetAvatar('https://api.dicebear.com/7.x/micah/svg?seed=Xander&backgroundColor=e0f2fe')" class="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 overflow-hidden hover:ring-2 hover:ring-brand-500 transition-all"><img src="https://api.dicebear.com/7.x/micah/svg?seed=Xander&backgroundColor=e0f2fe" alt="Avatar"></button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <form id="config-profile-form" class="space-y-5">
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nombre Completo</label>
+                                        <input type="text" id="config-name" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Correo Electrónico</label>
+                                        <input type="email" id="config-email" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                                    </div>
+
+                                    <div class="pt-6 border-t border-slate-100 dark:border-slate-700">
+                                        <h4 class="text-sm font-semibold text-slate-800 dark:text-white mb-4">Cambiar Contraseña</h4>
+                                        <div class="space-y-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Contraseña Actual <span class="text-brand-500">*</span></label>
+                                                <div class="relative">
+                                                    <input type="password" id="config-password-current" placeholder="Obligatorio para cambiar" class="w-full px-4 py-2.5 pr-10 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                                                    <button type="button" onclick="togglePasswordVisibility('config-password-current', 'conf-curr-eye')" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-brand-600 transition-colors">
+                                                        <i class="ph ph-eye text-xl" id="conf-curr-eye"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                <div>
+                                                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nueva Contraseña</label>
+                                                    <div class="relative">
+                                                        <input type="password" id="config-password-new" placeholder="••••••••" class="w-full px-4 py-2.5 pr-10 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                                                        <button type="button" onclick="togglePasswordVisibility('config-password-new', 'conf-new-eye')" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-brand-600 transition-colors">
+                                                            <i class="ph ph-eye text-xl" id="conf-new-eye"></i>
+                                                        </button>
+                                                    </div>
+                                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Mín. 8 caracteres, 1 mayúscula, 1 número y 1 símbolo.</p>
+                                                </div>
+                                                <div>
+                                                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Confirmar Contraseña</label>
+                                                    <div class="relative">
+                                                        <input type="password" id="config-password-confirm" placeholder="••••••••" class="w-full px-4 py-2.5 pr-10 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                                                        <button type="button" onclick="togglePasswordVisibility('config-password-confirm', 'conf-conf-eye')" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-brand-600 transition-colors">
+                                                            <i class="ph ph-eye text-xl" id="conf-conf-eye"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-4 flex justify-end">
+                                        <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white px-6 py-2.5 rounded-lg font-medium transition-colors shadow-md shadow-brand-500/30">
+                                            Guardar Cambios de Cuenta
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- TAB: Seguridad -->
+                            <div id="c-tab-seguridad" class="c-tab hidden space-y-6">
+                                <h3 class="text-xl font-bold text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-700 pb-3">Seguridad y Privacidad</h3>
+                                
+                                <div class="flex items-center justify-between py-2">
+                                    <div>
+                                        <p class="font-medium text-slate-800 dark:text-white">Bloqueo automático</p>
+                                        <p class="text-sm text-slate-500 dark:text-slate-400">Exigir inicio de sesión al terminar un descanso.</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="conf-sec-autolock" class="sr-only peer" onchange="updateSettings('autoLock', this.checked)">
+                                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+                                    </label>
+                                </div>
+
+                                <div class="flex items-center justify-between py-2 border-t border-slate-100 dark:border-slate-700">
+                                    <div>
+                                        <p class="font-medium text-slate-800 dark:text-white">Confirmación de eliminación</p>
+                                        <p class="text-sm text-slate-500 dark:text-slate-400">Obligatorio confirmar antes de eliminar la cuenta.</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="conf-sec-confirm" class="sr-only peer" onchange="updateSettings('confirmDelete', this.checked)">
+                                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
+                                    </label>
+                                </div>
+
+                                <div class="pt-6 border-t border-slate-100 dark:border-slate-700 mt-8">
+                                    <h4 class="font-bold text-red-600 dark:text-red-400 mb-2">Zona de Peligro</h4>
+                                    <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">Eliminar tu cuenta borrará permanentemente todo tu historial, tareas pendientes y configuraciones. Esta acción no se puede deshacer.</p>
+                                    <button onclick="deleteAccount()" class="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-200 dark:border-red-800 px-6 py-2.5 rounded-lg font-medium transition-colors">
+                                        Eliminar mi cuenta definitivamente
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- TAB: Información -->
+                            <div id="c-tab-info" class="c-tab hidden space-y-6">
+                                <div class="flex items-center justify-center gap-3 mb-6 pt-4">
+                                    <div class="w-12 h-12 bg-brand-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-brand-500/40">
+                                        <i class="ph-fill ph-check-square-offset text-3xl"></i>
+                                    </div>
+                                    <h3 class="text-3xl font-bold text-slate-900 dark:text-white">TempoWork</h3>
+                                </div>
+                                
+                                <div class="text-center max-w-lg mx-auto mb-8">
+                                    <p class="text-slate-600 dark:text-slate-400 mb-2">Plataforma de Productividad y Gestión del Tiempo.</p>
+                                    <p class="text-sm text-slate-500 dark:text-slate-500">Diseñada para maximizar tu enfoque mediante bloques de tiempo estructurados, seguimiento de progreso y gestión integral de tareas.</p>
+                                    <p class="mt-4 inline-block bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-widest border border-slate-200 dark:border-slate-700">Versión 2.0.0</p>
+                                </div>
+
+                                <div class="border-t border-slate-100 dark:border-slate-700 pt-6">
+                                    <h4 class="font-medium text-slate-800 dark:text-white mb-3">Ayuda y Soporte</h4>
+                                    <div class="space-y-2">
+                                        <a href="#" onclick="showToast('Guía próximamente', 'info')" class="block p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors text-sm text-brand-600 dark:text-brand-400"><i class="ph ph-book-open mr-2"></i> Guía de Usuario (Técnica de Bloques)</a>
+                                        <a href="#" onclick="toggleChat()" class="block p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-colors text-sm text-brand-600 dark:text-brand-400"><i class="ph ph-headset mr-2"></i> Contactar Soporte Técnico</a>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+
+        <!-- CHATBOT FLOTANTE (SOPORTE PREESTABLECIDO) -->
+        <div id="chatbot-wrapper" class="absolute bottom-6 right-6 z-40 flex flex-col items-end">
+            <!-- Ventana del Chat -->
+            <div id="chatbot-window" class="w-[90vw] sm:w-96 mb-4 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 flex-col overflow-hidden transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none hidden">
+                <!-- Header -->
+                <div class="bg-brand-600 p-4 flex justify-between items-center text-white shadow-md z-10 relative">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl shrink-0">
+                            <i class="ph-fill ph-headset"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-sm tracking-wide">Soporte TempoWork</h3>
+                            <p class="text-[10px] text-brand-100 uppercase tracking-wider font-medium">Asistente interactivo</p>
+                        </div>
+                    </div>
+                    <button id="chatbot-close" class="hover:bg-white/20 p-2 rounded-full transition-colors">
+                        <i class="ph ph-x text-lg"></i>
+                    </button>
+                </div>
+                
+                <!-- Área de Mensajes -->
+                <div id="chatbot-messages" class="h-[450px] p-5 overflow-y-auto flex flex-col gap-4 bg-slate-50 dark:bg-slate-900 relative scroll-smooth">
+                    <!-- Los mensajes y botones se inyectan mediante JavaScript -->
+                </div>
+            </div>
+
+            <!-- Botón Flotante -->
+            <button id="chatbot-fab" class="w-14 h-14 bg-brand-600 hover:bg-brand-700 text-white rounded-full shadow-lg shadow-brand-500/40 flex items-center justify-center transition-transform hover:scale-105 z-50">
+                <i class="ph-fill ph-chat-teardrop-dots text-3xl"></i>
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * ESTADO Y VALORES POR DEFECTO
+         */
+        const defaultSettings = {
+            notifApp: true,
+            soundSession: true,
+            soundBreak: true,
+            soundType: 'beep', // beep, campana, suave
+            darkMode: false,
+            themeColor: 'blue', // blue, green, purple
+            fontSize: 'text-base', // text-sm, text-base, text-lg
+            autoLock: false,
+            confirmDelete: true
+        };
+
+        const appState = {
+            currentUser: null,
+            users: JSON.parse(localStorage.getItem('tempowork_users')) || {},
+            tasks: JSON.parse(localStorage.getItem('tempowork_tasks')) || [],
+            history: JSON.parse(localStorage.getItem('tempowork_history')) || [],
+            activeTaskId: null,
+            timer: {
+                interval: null,
+                timeLeft: 25 * 60,
+                duration: 25 * 60,
+                status: 'stopped'
+            }
+        };
+
+        // Consejos predefinidos que se muestran en el dashboard
+        const productivityTips = [
+            "Recuerda tomar descansos entre sesiones.",
+            "Organiza tus tareas antes de comenzar una sesión.",
+            "Divide tareas grandes en varias sesiones.",
+            "Mantén un espacio de trabajo limpio para concentrarte mejor."
+        ];
+
+        /**
+         * LÓGICA DEL CHATBOT DE SOPORTE INTERACTIVO (MENÚ DE OPCIONES)
+         */
+        const supportOptions = {
+            createTask: { label: "Crear una tarea", answer: "Para crear una tarea, ve a la sección **Dashboard**. En el recuadro 'Nueva Tarea', ingresa el nombre, define cuántas sesiones tomará y la duración de cada una. Luego presiona 'Crear Tarea'." },
+            startSession: { label: "Iniciar una sesión de temporizador", answer: "Ve al **Dashboard**, en tus 'Tareas Pendientes' haz clic en **Seleccionar** sobre la tarea que deseas realizar. Luego haz clic en el botón **Iniciar** del temporizador." },
+            changeAvatar: { label: "Cambiar foto de perfil", answer: "Dirígete a la pestaña **Configuración** en el menú principal. Haz clic sobre tu avatar actual para subir una foto desde tu computadora, o elige uno de los avatares predeterminados." },
+            changePassword: { label: "Cambiar contraseña", answer: "Ve a la sección **Configuración** y busca 'Cambiar Contraseña'. Ingresa tu contraseña actual y la nueva. Haz clic en 'Guardar Cambios de Cuenta'." },
+            viewHistory: { label: "Ver historial de tareas", answer: "Haz clic en la sección **Historial** en el menú principal. Allí aparecerán todas las tareas en las que completaste el 100% de las sesiones requeridas." },
+            techIssues: { label: "Problemas técnicos", action: "support" },
+            other: { label: "Otra duda", action: "support" }
+        };
+
+        let chatInitialized = false;
+
+        function toggleChat() {
+            const window = document.getElementById('chatbot-window');
+            if (window.classList.contains('hidden')) {
+                window.classList.remove('hidden');
+                window.classList.add('flex');
+                
+                // Inicializar la conversación la primera vez que se abre
+                if (!chatInitialized) {
+                    initChat();
+                    chatInitialized = true;
+                }
+
+                setTimeout(() => {
+                    window.classList.add('chat-open');
+                }, 10);
+            } else {
+                window.classList.remove('chat-open');
+                setTimeout(() => {
+                    window.classList.add('hidden');
+                    window.classList.remove('flex');
+                }, 300);
+            }
+        }
+
+        function initChat() {
+            const msgs = document.getElementById('chatbot-messages');
+            msgs.innerHTML = ''; // Limpiar chat
+            appendBotMessage("Hola, soy el asistente de soporte de TempoWork. Selecciona una opción para ayudarte.");
+            showMainMenu();
+        }
+
+        function showMainMenu() {
+            const options = Object.keys(supportOptions).map(key => ({
+                label: supportOptions[key].label,
+                onClick: `handleOptionSelect('${key}')`
+            }));
+            appendButtons(options);
+        }
+
+        function handleOptionSelect(key) {
+            const option = supportOptions[key];
+            
+            // Mostrar la opción que eligió el usuario como mensaje
+            appendUserMessage(option.label);
+
+            // Simular un pequeño tiempo de respuesta
+            setTimeout(() => {
+                if (option.action === "support") {
+                    appendBotMessage("Para dudas más específicas puedes comunicarte con soporte.");
+                    appendSupportCard();
+                    showFollowUp();
+                } else {
+                    appendBotMessage(option.answer);
+                    showFollowUp();
+                }
+            }, 500);
+        }
+
+        function showFollowUp() {
+            setTimeout(() => {
+                appendBotMessage("¿Tienes otra duda?");
+                appendButtons([
+                    { label: "Sí", onClick: "handleFollowUp(true)" },
+                    { label: "No", onClick: "handleFollowUp(false)" }
+                ]);
+            }, 600);
+        }
+
+        function handleFollowUp(isYes) {
+            appendUserMessage(isYes ? "Sí" : "No");
+            
+            setTimeout(() => {
+                if (isYes) {
+                    showMainMenu();
+                } else {
+                    appendBotMessage("Gracias por usar el soporte de TempoWork. ¡Que tengas un buen día!");
+                }
+            }, 500);
+        }
+
+        function appendBotMessage(text) {
+            const msgs = document.getElementById('chatbot-messages');
+            const div = document.createElement('div');
+            
+            // Formatear negritas
+            const formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>');
+            
+            div.className = "self-start bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-slate-100 p-3.5 rounded-2xl rounded-tl-sm text-sm max-w-[85%] shadow-sm fade-in leading-relaxed";
+            div.innerHTML = formattedText;
+            msgs.appendChild(div);
+            msgs.scrollTop = msgs.scrollHeight;
+        }
+
+        function appendUserMessage(text) {
+            const msgs = document.getElementById('chatbot-messages');
+            const div = document.createElement('div');
+            div.className = "self-end bg-brand-600 text-white p-3.5 rounded-2xl rounded-tr-sm text-sm max-w-[85%] shadow-sm fade-in";
+            div.innerText = text;
+            msgs.appendChild(div);
+            msgs.scrollTop = msgs.scrollHeight;
+        }
+
+        function appendButtons(buttons) {
+            const msgs = document.getElementById('chatbot-messages');
+            const div = document.createElement('div');
+            div.className = "self-start w-full max-w-[85%] flex flex-col gap-1.5 fade-in";
+            
+            let html = '';
+            buttons.forEach(btn => {
+                html += `<button onclick="${btn.onClick}; this.parentElement.remove()" class="text-left text-xs bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 p-3 rounded-lg hover:bg-brand-100 dark:hover:bg-brand-900/50 transition-colors border border-brand-100 dark:border-brand-800/50 font-medium">${btn.label}</button>`;
+            });
+            div.innerHTML = html;
+            msgs.appendChild(div);
+            msgs.scrollTop = msgs.scrollHeight;
+        }
+
+        function appendSupportCard() {
+            const msgs = document.getElementById('chatbot-messages');
+            const div = document.createElement('div');
+            div.className = "self-start w-full max-w-[85%] bg-white dark:bg-slate-800 p-4 rounded-xl border border-brand-200 dark:border-brand-800/50 shadow-sm fade-in mt-1 text-center";
+            div.innerHTML = `
+                <p class="font-bold text-slate-800 dark:text-white text-base">Soporte TempoWork</p>
+                <p class="text-slate-600 dark:text-slate-300 text-xs mt-1 mb-3">Teléfono o WhatsApp:</p>
+                <a href="https://wa.me/521234567890" target="_blank" class="inline-flex items-center justify-center w-full gap-2 bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400 px-4 py-2.5 rounded-lg font-bold text-sm transition-colors hover:bg-green-100 dark:hover:bg-green-900/50 border border-green-200 dark:border-green-800/50">
+                    <i class="ph-fill ph-whatsapp-logo text-xl"></i> +52 XXX XXX XXXX
+                </a>
+            `;
+            msgs.appendChild(div);
+            msgs.scrollTop = msgs.scrollHeight;
+        }
+
+        /**
+         * INICIALIZACIÓN
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            const activeUser = localStorage.getItem('tempowork_active_user');
+            if (activeUser && appState.users[activeUser]) {
+                appState.currentUser = appState.users[activeUser];
+                
+                // Migrar settings si no existen
+                if (!appState.currentUser.settings) {
+                    appState.currentUser.settings = { ...defaultSettings };
+                    saveData();
+                }
+                
+                showApp();
+            } else {
+                showAuth();
+            }
+
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            document.getElementById('register-form').addEventListener('submit', handleRegister);
+            document.getElementById('quick-task-form').addEventListener('submit', handleQuickTask);
+            document.getElementById('config-profile-form').addEventListener('submit', handleUpdateProfile);
+
+            document.getElementById('show-register').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('register-form').classList.remove('hidden');
+            });
+            document.getElementById('show-login').addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('register-form').classList.add('hidden');
+                document.getElementById('login-form').classList.remove('hidden');
+            });
+
+            // Event Listeners del Chatbot
+            document.getElementById('chatbot-fab').addEventListener('click', toggleChat);
+            document.getElementById('chatbot-close').addEventListener('click', toggleChat);
+
+            // Subida y compresión de avatar
+            document.getElementById('avatar-upload').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        const img = new Image();
+                        img.onload = function() {
+                            const canvas = document.createElement('canvas');
+                            const MAX_SIZE = 250;
+                            let width = img.width;
+                            let height = img.height;
+
+                            if (width > height) {
+                                if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; }
+                            } else {
+                                if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; }
+                            }
+                            canvas.width = width; canvas.height = height;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, width, height);
+                            
+                            try {
+                                appState.currentUser.avatar = canvas.toDataURL('image/jpeg', 0.85);
+                                saveData();
+                                updateAvatarDisplays();
+                                if(appState.currentUser.settings.notifApp) showToast('Foto de perfil actualizada exitosamente');
+                            } catch (error) {
+                                showToast('Error al guardar. La imagen es muy grande.', 'error');
+                            }
+                        };
+                        img.src = event.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            document.getElementById('quick-task-input').value = '';
+        });
+
+        /**
+         * FUNCIONALIDADES GLOBALES Y UTILIDADES
+         */
+        function togglePasswordVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('ph-eye');
+                icon.classList.add('ph-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('ph-eye-slash');
+                icon.classList.add('ph-eye');
+            }
+        }
+
+        function isValidEmail(email) {
+            const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return regex.test(email);
+        }
+
+        function isPasswordStrong(password) {
+            const regex = /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+{}\[\]:;<>,.?~\\/-]).{8,}$/;
+            return regex.test(password);
+        }
+
+        function saveData() {
+            localStorage.setItem('tempowork_users', JSON.stringify(appState.users));
+            localStorage.setItem('tempowork_tasks', JSON.stringify(appState.tasks));
+            localStorage.setItem('tempowork_history', JSON.stringify(appState.history));
+            if (appState.currentUser) {
+                localStorage.setItem('tempowork_active_user', appState.currentUser.email);
+            } else {
+                localStorage.removeItem('tempowork_active_user');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            // Validar si tiene silenciadas las notifs
+            if (appState.currentUser && appState.currentUser.settings && !appState.currentUser.settings.notifApp && type !== 'error') return;
+
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast-enter flex items-center gap-3 px-5 py-3 rounded-lg shadow-lg glass-card border-l-4 ${type === 'success' ? 'border-brand-500' : (type === 'error' ? 'border-red-500 bg-red-50 dark:bg-red-900/50 text-red-800 dark:text-red-200' : 'border-amber-500')} text-slate-800 dark:text-slate-100 font-medium z-50`;
+            
+            let icon = '';
+            if(type === 'success') icon = '<i class="ph-fill ph-check-circle text-brand-500 text-xl"></i>';
+            else if(type === 'error') icon = '<i class="ph-fill ph-warning-circle text-red-500 text-xl"></i>';
+            else icon = '<i class="ph-fill ph-info text-amber-500 text-xl"></i>';
+
+            toast.innerHTML = `${icon} <span>${message}</span>`;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.4s ease';
+                setTimeout(() => toast.remove(), 400);
+            }, 3000);
+        }
+
+        /**
+         * SONIDOS Y ALERTAS
+         */
+        function playAlertSound(isTest = false) {
+            const settings = appState.currentUser.settings;
+            if (!isTest && !settings.soundSession) return;
+
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                const type = settings.soundType;
+                const now = ctx.currentTime;
+
+                if (type === 'beep') {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, now);
+                    osc.frequency.setValueAtTime(800, now + 0.2);
+                    osc.frequency.setValueAtTime(1000, now + 0.4);
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(1, now + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.7);
+                } 
+                else if (type === 'campana') {
+                    const freqs = [400, 800, 1200];
+                    freqs.forEach((f, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.type = 'sine';
+                        osc.frequency.value = f;
+                        gain.gain.setValueAtTime(0, now);
+                        gain.gain.linearRampToValueAtTime(0.5 / (i + 1), now + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 2.5);
+                        osc.start(now);
+                        osc.stop(now + 3);
+                    });
+                } 
+                else if (type === 'suave') {
+                    for(let i=0; i<3; i++) {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.type = 'triangle';
+                        osc.frequency.value = 600;
+                        gain.gain.setValueAtTime(0, now + (i * 0.4));
+                        gain.gain.linearRampToValueAtTime(0.6, now + (i * 0.4) + 0.1);
+                        gain.gain.linearRampToValueAtTime(0, now + (i * 0.4) + 0.3);
+                        osc.start(now + (i * 0.4));
+                        osc.stop(now + (i * 0.4) + 0.4);
+                    }
+                }
+            } catch (e) {
+                console.log("Audio no soportado o bloqueado.");
+            }
+        }
+
+        /**
+         * APLICACIÓN DE AJUSTES VISUALES
+         */
+        function applyVisualSettings() {
+            const settings = appState.currentUser.settings;
+            const html = document.documentElement;
+
+            // Modo oscuro
+            if (settings.darkMode) html.classList.add('dark');
+            else html.classList.remove('dark');
+
+            // Color del tema
+            html.classList.remove('theme-blue', 'theme-green', 'theme-purple');
+            if (settings.themeColor !== 'blue') {
+                html.classList.add(`theme-${settings.themeColor}`);
+            }
+
+            // Tamaño de letra
+            html.classList.remove('text-sm', 'text-base', 'text-lg');
+            html.classList.add(settings.fontSize);
+
+            // Actualizar inputs UI
+            document.getElementById('conf-dark-mode').checked = settings.darkMode;
+            document.getElementById('conf-font-size').value = settings.fontSize;
+            
+            // Highlight color btn
+            ['blue', 'green', 'purple'].forEach(c => {
+                const btn = document.getElementById(`theme-btn-${c}`);
+                if (btn) {
+                    if (c === settings.themeColor) btn.classList.add('ring-slate-400', 'dark:ring-slate-500');
+                    else btn.classList.remove('ring-slate-400', 'dark:ring-slate-500');
+                }
+            });
+        }
+
+        function updateSettings(key, value) {
+            appState.currentUser.settings[key] = value;
+            saveData();
+            
+            if (['darkMode', 'themeColor', 'fontSize'].includes(key)) {
+                applyVisualSettings();
+            }
+        }
+
+        /**
+         * AUTENTICACIÓN
+         */
+        function handleRegister(e) {
+            e.preventDefault();
+            const fullName = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const role = document.getElementById('reg-role').value;
+
+            if (!isValidEmail(email)) {
+                showToast('Ingresa un correo electrónico válido.', 'error');
+                return;
+            }
+
+            if (appState.users[email]) {
+                showToast('Este correo ya está registrado.', 'error');
+                return;
+            }
+
+            if (!isPasswordStrong(password)) {
+                showToast('Contraseña muy débil. Debe tener mínimo 8 caracteres, una mayúscula, un número y un símbolo.', 'error');
+                return;
+            }
+
+            appState.users[email] = {
+                fullName,
+                email,
+                password,
+                role,
+                stats: { tasksCompleted: 0, sessionsCompleted: 0 },
+                settings: { ...defaultSettings }
+            };
+            
+            appState.currentUser = appState.users[email];
+            saveData();
+            showApp();
+            showToast('Cuenta creada exitosamente');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            const user = appState.users[email];
+            if (user && user.password === password) {
+                appState.currentUser = user;
+                if (!appState.currentUser.settings) appState.currentUser.settings = { ...defaultSettings };
+                if (appState.currentUser.stats.sessionsCompleted === undefined) appState.currentUser.stats.sessionsCompleted = 0;
+                
+                saveData();
+                showApp();
+                showToast('Bienvenido a TempoWork');
+            } else {
+                showToast('Correo o contraseña incorrectos.', 'error');
+            }
+        }
+
+        function logout() {
+            if (appState.timer.status === 'running') pauseTimer();
+            appState.currentUser = null;
+            appState.activeTaskId = null;
+            saveData();
+            
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('login-form').classList.remove('hidden');
+            
+            showAuth();
+            document.documentElement.className = 'text-base';
+            document.getElementById('login-form').reset();
+            document.getElementById('register-form').reset();
+        }
+
+        function showAuth() {
+            document.getElementById('app-view').classList.add('hidden');
+            document.getElementById('auth-view').classList.remove('hidden');
+        }
+
+        function showApp() {
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            
+            applyVisualSettings();
+
+            const displayName = appState.currentUser.fullName || appState.currentUser.email.split('@')[0];
+            document.getElementById('user-greeting').textContent = displayName.charAt(0).toUpperCase() + displayName.slice(1);
+            
+            appState.activeTaskId = null; 
+            updateActiveTaskUI();
+            
+            renderPredefinedTips();
+            renderDashboardTasks();
+            switchTab('dashboard'); 
+        }
+
+        /**
+         * NAVEGACIÓN Y TABS
+         */
+        function switchTab(tabId) {
+            ['dashboard', 'tareas', 'historial', 'perfil', 'configuracion'].forEach(id => {
+                document.getElementById(`sec-${id}`).classList.add('hidden');
+                document.getElementById(`nav-${id}`).className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors";
+            });
+
+            document.getElementById(`sec-${tabId}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            activeNav.className = "nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400 transition-colors";
+
+            if (tabId === 'dashboard') renderDashboardTasks();
+            if (tabId === 'tareas') renderTasks();
+            if (tabId === 'historial') renderHistory();
+            if (tabId === 'perfil') renderProfile();
+            if (tabId === 'configuracion') renderConfig();
+        }
+
+        function switchConfigTab(tabId) {
+            ['notificaciones', 'apariencia', 'estadisticas', 'cuenta', 'seguridad', 'info'].forEach(id => {
+                document.getElementById(`c-tab-${id}`).classList.add('hidden');
+                document.getElementById(`c-nav-${id}`).className = "c-nav-btn text-left px-4 py-3 rounded-lg font-medium text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap";
+            });
+            document.getElementById(`c-tab-${tabId}`).classList.remove('hidden');
+            document.getElementById(`c-nav-${tabId}`).className = "c-nav-btn text-left px-4 py-3 rounded-lg font-medium text-sm text-brand-700 bg-brand-50 dark:text-brand-300 dark:bg-brand-900/40 whitespace-nowrap";
+        }
+
+        /**
+         * ACTUALIZACIÓN Y SEGURIDAD (CONFIG)
+         */
+        function handleUpdateProfile(e) {
+            e.preventDefault();
+            const newName = document.getElementById('config-name').value.trim();
+            const newEmail = document.getElementById('config-email').value.trim();
+            const currentPassword = document.getElementById('config-password-current').value;
+            const newPassword = document.getElementById('config-password-new').value;
+            const confirmPassword = document.getElementById('config-password-confirm').value;
+
+            const oldEmail = appState.currentUser.email;
+
+            if (newEmail !== oldEmail && appState.users[newEmail]) {
+                showToast('El nuevo correo ya está en uso por otra cuenta.', 'error');
+                return;
+            }
+
+            let isPasswordChanged = false;
+            if (currentPassword || newPassword || confirmPassword) {
+                if (!currentPassword) {
+                    showToast('Debes ingresar tu contraseña actual para hacer cambios de seguridad.', 'error');
+                    return;
+                }
+                if (currentPassword !== appState.currentUser.password) {
+                    showToast('Contraseña actual incorrecta', 'error');
+                    return;
+                }
+                if (!isPasswordStrong(newPassword)) {
+                    showToast('Contraseña muy débil. Debe tener mínimo 8 caracteres, una mayúscula, un número y un símbolo.', 'error');
+                    return;
+                }
+                if (newPassword !== confirmPassword) {
+                    showToast('Las contraseñas no coinciden', 'error');
+                    return;
+                }
+                isPasswordChanged = true;
+            }
+
+            if (newEmail !== oldEmail) {
+                appState.tasks.forEach(t => { if (t.userEmail === oldEmail) t.userEmail = newEmail; });
+                appState.history.forEach(h => { if (h.userEmail === oldEmail) h.userEmail = newEmail; });
+                appState.users[newEmail] = appState.currentUser;
+                delete appState.users[oldEmail];
+                appState.currentUser.email = newEmail;
+            }
+
+            appState.currentUser.fullName = newName;
+            if (isPasswordChanged) appState.currentUser.password = newPassword;
+
+            saveData();
+            showToast('Datos de cuenta actualizados correctamente');
+            
+            const displayName = appState.currentUser.fullName || appState.currentUser.email.split('@')[0];
+            document.getElementById('user-greeting').textContent = displayName.charAt(0).toUpperCase() + displayName.slice(1);
+            
+            document.getElementById('config-password-current').value = '';
+            document.getElementById('config-password-new').value = '';
+            document.getElementById('config-password-confirm').value = '';
+        }
+
+        function deleteAccount() {
+            const settings = appState.currentUser.settings;
+            if (settings.confirmDelete) {
+                const conf = confirm("¿Estás completamente seguro de que deseas eliminar tu cuenta? Todo tu historial se borrará.");
+                if (!conf) return;
+            }
+            
+            const email = appState.currentUser.email;
+            appState.tasks = appState.tasks.filter(t => t.userEmail !== email);
+            appState.history = appState.history.filter(h => h.userEmail !== email);
+            delete appState.users[email];
+            
+            appState.currentUser = null;
+            saveData();
+            logout();
+            alert("Tu cuenta ha sido eliminada.");
+        }
+
+        function resetStatistics() {
+            if (confirm("¿Reiniciar estadísticas? Tu historial de tareas se mantendrá, pero los contadores volverán a 0.")) {
+                appState.currentUser.stats.tasksCompleted = 0;
+                appState.currentUser.stats.sessionsCompleted = 0;
+                saveData();
+                renderConfig();
+                showToast('Estadísticas reiniciadas');
+            }
+        }
+
+        /**
+         * GESTIÓN DE TAREA ACTIVA
+         */
+        function setActiveTask(taskId) {
+            if (appState.timer.status === 'running') {
+                showToast('Pausa el temporizador para cambiar de tarea', 'error');
+                return;
+            }
+            appState.activeTaskId = taskId;
+            updateActiveTaskUI();
+            
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (task) setTimerDuration(task.sessionDuration);
+
+            renderDashboardTasks(); 
+            if (!document.getElementById('sec-tareas').classList.contains('hidden')) renderTasks();
+            showToast('Tarea activa actualizada');
+        }
+
+        function completeActiveTask() {
+            if (!appState.activeTaskId) return;
+            if (appState.timer.status === 'running') pauseTimer();
+            toggleTaskStatus(appState.activeTaskId);
+        }
+
+        function updateActiveTaskUI() {
+            const container = document.getElementById('active-task-container');
+            const nameEl = document.getElementById('active-task-name');
+            const iconEl = document.getElementById('active-task-icon');
+            const btnComplete = document.getElementById('btn-complete-active');
+
+            const task = appState.tasks.find(t => t.id === appState.activeTaskId);
+
+            if (task) {
+                container.classList.replace('border-slate-200', 'border-brand-200');
+                container.classList.replace('dark:border-slate-700', 'dark:border-brand-700');
+                container.classList.replace('bg-white', 'bg-brand-50/50');
+                container.classList.replace('dark:bg-slate-900', 'dark:bg-brand-900/20');
+                
+                iconEl.classList.replace('bg-slate-100', 'bg-brand-100');
+                iconEl.classList.replace('dark:bg-slate-800', 'dark:bg-brand-900/50');
+                iconEl.classList.replace('text-slate-400', 'text-brand-600');
+                
+                nameEl.textContent = task.text;
+                nameEl.classList.add('text-brand-900', 'dark:text-brand-100');
+                btnComplete.classList.remove('hidden');
+            } else {
+                container.classList.replace('border-brand-200', 'border-slate-200');
+                container.classList.replace('dark:border-brand-700', 'dark:border-slate-700');
+                container.classList.replace('bg-brand-50/50', 'bg-white');
+                container.classList.replace('dark:bg-brand-900/20', 'dark:bg-slate-900');
+                
+                iconEl.classList.replace('bg-brand-100', 'bg-slate-100');
+                iconEl.classList.replace('dark:bg-brand-900/50', 'dark:bg-slate-800');
+                iconEl.classList.replace('text-brand-600', 'text-slate-400');
+                
+                nameEl.textContent = "Ninguna seleccionada";
+                nameEl.classList.remove('text-brand-900', 'dark:text-brand-100');
+                btnComplete.classList.add('hidden');
+            }
+        }
+
+        /**
+         * TEMPORIZADOR
+         */
+        function updateTimerDisplay() {
+            const minutes = Math.floor(appState.timer.timeLeft / 60);
+            const seconds = appState.timer.timeLeft % 60;
+            const text = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('timer-display').textContent = text;
+            document.title = `${text} - TempoWork`;
+        }
+
+        function setTimerDuration(minutes) {
+            if (appState.timer.status === 'running') return; 
+            
+            appState.timer.duration = minutes * 60;
+            appState.timer.timeLeft = minutes * 60;
+            updateTimerDisplay();
+
+            if (appState.activeTaskId) {
+                const task = appState.tasks.find(t => t.id === appState.activeTaskId);
+                if (task) {
+                    task.sessionDuration = minutes;
+                    saveData();
+                    renderDashboardTasks();
+                    if (!document.getElementById('sec-tareas').classList.contains('hidden')) renderTasks();
+                }
+            }
+
+            [5, 15, 25].forEach(m => {
+                const btn = document.getElementById(`btn-time-${m}`);
+                if (btn) {
+                    if (m === minutes) btn.className = "time-btn px-4 py-1.5 rounded-md text-sm font-medium bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 shadow-sm transition-all";
+                    else btn.className = "time-btn px-4 py-1.5 rounded-md text-sm font-medium text-slate-600 dark:text-slate-400 transition-all hover:bg-white dark:hover:bg-slate-800";
+                }
+            });
+        }
+
+        function toggleTimer() {
+            if (appState.timer.status === 'stopped' || appState.timer.status === 'paused') {
+                if (!appState.activeTaskId) {
+                    showToast('Debes seleccionar una tarea activa para iniciar', 'error');
+                    return;
+                }
+                startTimer();
+            } else if (appState.timer.status === 'running') {
+                pauseTimer();
+            }
+        }
+
+        function startTimer() {
+            appState.timer.status = 'running';
+            appState.timer.interval = setInterval(() => {
+                appState.timer.timeLeft--;
+                updateTimerDisplay();
+
+                if (appState.timer.timeLeft <= 0) completeSession();
+            }, 1000);
+
+            const btnMain = document.getElementById('btn-main-action');
+            btnMain.className = "bg-amber-500 hover:bg-amber-600 text-white w-40 py-3.5 rounded-xl font-medium text-lg transition-all shadow-lg shadow-amber-500/30 flex items-center justify-center gap-2";
+            document.getElementById('text-main-action').textContent = "Pausar";
+            document.getElementById('icon-main-action').className = "ph-fill ph-pause";
+            
+            document.getElementById('btn-reset').classList.remove('hidden');
+            document.querySelectorAll('.time-btn').forEach(btn => btn.style.opacity = '0.5');
+        }
+
+        function pauseTimer() {
+            clearInterval(appState.timer.interval);
+            appState.timer.status = 'paused';
+            
+            const btnMain = document.getElementById('btn-main-action');
+            btnMain.className = "bg-brand-600 hover:bg-brand-700 text-white w-40 py-3.5 rounded-xl font-medium text-lg transition-all shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2";
+            document.getElementById('text-main-action').textContent = "Reanudar";
+            document.getElementById('icon-main-action').className = "ph-fill ph-play";
+        }
+
+        function resetTimer() {
+            clearInterval(appState.timer.interval);
+            appState.timer.status = 'stopped';
+            appState.timer.timeLeft = appState.timer.duration;
+            updateTimerDisplay();
+
+            const btnMain = document.getElementById('btn-main-action');
+            btnMain.className = "bg-brand-600 hover:bg-brand-700 text-white w-40 py-3.5 rounded-xl font-medium text-lg transition-all shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2";
+            document.getElementById('text-main-action').textContent = "Iniciar";
+            document.getElementById('icon-main-action').className = "ph-fill ph-play";
+            
+            document.getElementById('btn-reset').classList.add('hidden');
+            document.querySelectorAll('.time-btn').forEach(btn => btn.style.opacity = '1');
+            document.title = "TempoWork";
+        }
+
+        function recordCompletedTaskInHistory(task) {
+            const historyRecord = {
+                id: Date.now().toString(),
+                userEmail: appState.currentUser.email,
+                taskId: task.id,
+                taskText: task.text,
+                sessionDuration: task.sessionDuration,
+                totalSessions: task.requiredSessions,
+                completedAt: new Date().toISOString()
+            };
+            appState.history.unshift(historyRecord);
+        }
+
+        function completeSession() {
+            resetTimer();
+            playAlertSound();
+            
+            if (appState.currentUser.settings.autoLock) {
+                logout();
+                alert("Sesión bloqueada por ajuste de seguridad.");
+                return;
+            }
+
+            let activeTask = appState.tasks.find(t => t.id === appState.activeTaskId);
+            
+            if (activeTask) {
+                activeTask.completedSessions++;
+                appState.currentUser.stats.sessionsCompleted = (appState.currentUser.stats.sessionsCompleted || 0) + 1;
+                
+                showToast(`Sesión completada (${activeTask.completedSessions}/${activeTask.requiredSessions})`, 'success');
+
+                if (activeTask.completedSessions >= activeTask.requiredSessions) {
+                    activeTask.completed = true;
+                    appState.currentUser.stats.tasksCompleted++;
+                    recordCompletedTaskInHistory(activeTask);
+                    showToast(`¡Felicidades! Completaste la tarea: "${activeTask.text}"`, 'success');
+                    appState.activeTaskId = null;
+                    updateActiveTaskUI();
+                }
+            }
+
+            saveData();
+            
+            renderDashboardTasks();
+            if (!document.getElementById('sec-tareas').classList.contains('hidden')) renderTasks();
+            if (!document.getElementById('sec-historial').classList.contains('hidden')) renderHistory();
+            if (!document.getElementById('sec-configuracion').classList.contains('hidden')) renderConfig();
+        }
+
+        /**
+         * GESTIÓN DE TAREAS
+         */
+        function handleQuickTask(e) {
+            e.preventDefault();
+            const input = document.getElementById('quick-task-input');
+            const sessionsInput = document.getElementById('quick-task-sessions');
+            const durationInput = document.getElementById('quick-task-duration');
+            
+            const text = input.value.trim();
+            const sessions = parseInt(sessionsInput.value) || 1;
+            const duration = parseInt(durationInput.value) || 25;
+            
+            if (text) {
+                addTask(text, sessions, duration);
+                input.value = ''; sessionsInput.value = '1'; durationInput.value = '25';
+                showToast('Tarea agregada');
+            }
+        }
+
+        function addTask(text, requiredSessions = 1, sessionDuration = 25) {
+            const newTask = {
+                id: Date.now().toString(),
+                userEmail: appState.currentUser.email,
+                text: text,
+                completed: false,
+                requiredSessions: requiredSessions,
+                completedSessions: 0,
+                sessionDuration: sessionDuration,
+                notes: '',
+                createdAt: new Date().toISOString()
+            };
+            appState.tasks.unshift(newTask);
+            saveData();
+            
+            if (!appState.activeTaskId) setActiveTask(newTask.id);
+            else renderDashboardTasks();
+            
+            if (!document.getElementById('sec-tareas').classList.contains('hidden')) renderTasks();
+        }
+
+        function toggleTaskStatus(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (task) {
+                task.completed = !task.completed;
+                if(task.completed) {
+                    if(task.completedSessions < task.requiredSessions) task.completedSessions = task.requiredSessions;
+                    appState.currentUser.stats.tasksCompleted++;
+                    recordCompletedTaskInHistory(task);
+                    showToast('Tarea completada');
+                    if (appState.activeTaskId === taskId) { appState.activeTaskId = null; updateActiveTaskUI(); }
+                } else {
+                    appState.currentUser.stats.tasksCompleted = Math.max(0, appState.currentUser.stats.tasksCompleted - 1);
+                }
+                saveData();
+                renderDashboardTasks();
+                if (!document.getElementById('sec-tareas').classList.contains('hidden')) renderTasks();
+                if (!document.getElementById('sec-historial').classList.contains('hidden')) renderHistory();
+                if (!document.getElementById('sec-perfil').classList.contains('hidden')) renderProfile();
+            }
+        }
+
+        function deleteTask(taskId) {
+            appState.tasks = appState.tasks.filter(t => t.id !== taskId);
+            if (appState.activeTaskId === taskId) { appState.activeTaskId = null; updateActiveTaskUI(); }
+            saveData();
+            renderDashboardTasks();
+            if (!document.getElementById('sec-tareas').classList.contains('hidden')) renderTasks();
+            showToast('Tarea eliminada');
+        }
+
+        /**
+         * RENDERIZADO VISUAL
+         */
+        function renderPredefinedTips() {
+            const container = document.getElementById('predefined-tasks-container');
+            container.innerHTML = '';
+            
+            productivityTips.forEach(tip => {
+                const div = document.createElement('div');
+                div.className = "flex items-start gap-3 w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-700 rounded-xl text-left";
+                div.innerHTML = `
+                    <i class="ph-fill ph-lightbulb text-amber-500 text-lg mt-0.5 shrink-0"></i>
+                    <span class="text-sm font-medium text-slate-700 dark:text-slate-300 leading-relaxed">${tip}</span>`;
+                container.appendChild(div);
+            });
+        }
+
+        function renderDashboardTasks() {
+            const container = document.getElementById('dashboard-tasks-list');
+            const emptyMsg = document.getElementById('dashboard-empty-tasks');
+            if(!container) return;
+            container.innerHTML = '';
+            
+            const myTasks = appState.tasks.filter(t => t.userEmail === appState.currentUser.email && !t.completed);
+            if (myTasks.length === 0) { container.classList.add('hidden'); emptyMsg.classList.remove('hidden'); return; }
+
+            container.classList.remove('hidden'); emptyMsg.classList.add('hidden');
+            myTasks.forEach(task => {
+                const isActive = appState.activeTaskId === task.id;
+                const div = document.createElement('div');
+                div.className = `p-3 rounded-lg border text-sm flex items-center justify-between transition-colors gap-3 ${isActive ? 'bg-brand-50 dark:bg-brand-900/20 border-brand-200 dark:border-brand-800' : 'bg-slate-50 dark:bg-slate-900 border-slate-100 dark:border-slate-700 hover:border-slate-300'}`;
+                div.innerHTML = `
+                    <div class="flex flex-col overflow-hidden">
+                        <span class="truncate font-medium ${isActive ? 'text-brand-800 dark:text-brand-300' : 'text-slate-700 dark:text-slate-300'}">${task.text}</span>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[10px] font-semibold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded uppercase tracking-wider">${task.sessionDuration} min</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Sesiones completadas: ${task.completedSessions} / ${task.requiredSessions}</span>
+                        </div>
+                    </div>
+                    <button onclick="setActiveTask('${task.id}')" class="shrink-0 px-3 py-1.5 rounded-md font-medium text-xs transition-colors ${isActive ? 'bg-brand-600 text-white shadow-sm' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}">
+                        ${isActive ? '<i class="ph-fill ph-target mr-1"></i> Activa' : 'Seleccionar'}
+                    </button>`;
+                container.appendChild(div);
+            });
+        }
+
+        function renderTasks() {
+            const listContainer = document.getElementById('active-tasks-list');
+            const emptyMsg = document.getElementById('empty-tasks-msg');
+            if(!listContainer) return;
+            listContainer.innerHTML = '';
+            
+            const myTasks = appState.tasks.filter(t => t.userEmail === appState.currentUser.email && !t.completed);
+            if (myTasks.length === 0) { listContainer.classList.add('hidden'); emptyMsg.classList.remove('hidden'); return; }
+
+            listContainer.classList.remove('hidden'); emptyMsg.classList.add('hidden');
+            myTasks.forEach(task => {
+                const div = document.createElement('div');
+                div.className = "p-5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors group relative";
+                const date = new Date(task.createdAt);
+                const dateStr = `${date.getDate()}/${date.getMonth()+1}/${date.getFullYear()} ${date.getHours()}:${date.getMinutes().toString().padStart(2,'0')}`;
+
+                div.innerHTML = `
+                    <div class="flex items-start gap-4">
+                        <button onclick="toggleTaskStatus('${task.id}')" class="mt-0.5 text-2xl transition-colors text-slate-300 dark:text-slate-500 hover:text-brand-500" title="Completar tarea forzadamente"><i class="ph ph-circle"></i></button>
+                        <div class="flex-1">
+                            <div class="flex items-center gap-3 mb-1">
+                                <p class="text-slate-800 dark:text-white font-medium text-base">${task.text}</p>
+                                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Sesiones completadas: ${task.completedSessions} / ${task.requiredSessions}</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400 mt-2">
+                                <span class="flex items-center gap-1"><i class="ph ph-clock"></i> ${dateStr}</span>
+                                <span class="flex items-center gap-1"><i class="ph ph-hourglass-high"></i> ${task.sessionDuration} min/sesión</span>
+                                <button onclick="setActiveTask('${task.id}')" class="ml-auto flex items-center gap-1 px-3 py-1.5 rounded-md transition-colors ${appState.activeTaskId === task.id ? 'bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-400 font-medium' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-brand-50 hover:text-brand-600'}"><i class="ph-fill ph-target"></i> ${appState.activeTaskId === task.id ? 'Tarea Activa' : 'Trabajar en esto'}</button>
+                            </div>
+                        </div>
+                        <button onclick="deleteTask('${task.id}')" class="text-slate-300 dark:text-slate-600 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all p-2"><i class="ph ph-trash text-xl"></i></button>
+                    </div>`;
+                listContainer.appendChild(div);
+            });
+        }
+
+        function renderHistory() {
+            const listContainer = document.getElementById('history-list');
+            const emptyMsg = document.getElementById('empty-history-msg');
+            if(!listContainer) return;
+            listContainer.innerHTML = '';
+            
+            const myHistory = appState.history.filter(h => h.userEmail === appState.currentUser.email);
+            if (myHistory.length === 0) { listContainer.classList.add('hidden'); emptyMsg.classList.remove('hidden'); return; }
+
+            listContainer.classList.remove('hidden'); emptyMsg.classList.add('hidden');
+            myHistory.forEach(record => {
+                const div = document.createElement('div');
+                div.className = "p-5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+                const date = new Date(record.completedAt);
+                const dateStr = `${date.getDate().toString().padStart(2,'0')}/${(date.getMonth()+1).toString().padStart(2,'0')}/${date.getFullYear()}`;
+                const timeStr = `${date.getHours()}:${date.getMinutes().toString().padStart(2,'0')}`;
+                
+                div.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-full bg-brand-50 dark:bg-brand-900/40 text-brand-500 dark:text-brand-400 flex items-center justify-center shrink-0">
+                            <i class="ph-fill ph-check-circle text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center flex-wrap gap-2 mb-0.5">
+                                <p class="text-slate-800 dark:text-white font-medium text-base line-clamp-1">${record.taskText}</p>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">Completado</span>
+                            </div>
+                            <div class="flex flex-col gap-1 mt-1 text-slate-500 dark:text-slate-400 text-xs">
+                                <span class="flex items-center gap-1"><i class="ph ph-list-checks"></i> Sesiones completadas: ${record.totalSessions}</span>
+                                <span class="flex items-center gap-1"><i class="ph ph-hourglass-high"></i> Duración por sesión: ${record.sessionDuration} min</span>
+                                <span class="flex items-center gap-1"><i class="ph ph-calendar-blank"></i> Fecha y hora: ${dateStr} - ${timeStr}</span>
+                            </div>
+                        </div>
+                    </div>`;
+                listContainer.appendChild(div);
+            });
+        }
+
+        function updateAvatarDisplays() {
+            const url = appState.currentUser?.avatar;
+            ['profile', 'config', 'mobile'].forEach(prefix => {
+                const img = document.getElementById(`${prefix}-avatar-img`);
+                const icon = document.getElementById(`${prefix}-avatar-icon`);
+                if(img && icon) {
+                    if (url) { img.src = url; img.classList.remove('hidden'); icon.classList.add('hidden'); } 
+                    else { img.src = ''; img.classList.add('hidden'); icon.classList.remove('hidden'); }
+                }
+            });
+        }
+
+        function renderProfile() {
+            const displayName = appState.currentUser.fullName || "Usuario";
+            document.getElementById('profile-name').textContent = displayName;
+            document.getElementById('profile-email').textContent = appState.currentUser.email;
+            document.getElementById('profile-role').textContent = appState.currentUser.role;
+            document.getElementById('stat-tasks').textContent = appState.currentUser.stats.tasksCompleted;
+            updateAvatarDisplays();
+        }
+
+        function renderConfig() {
+            const set = appState.currentUser.settings;
+            // Notifs
+            document.getElementById('conf-notif-app').checked = set.notifApp;
+            document.getElementById('conf-notif-session').checked = set.soundSession;
+            document.getElementById('conf-notif-break').checked = set.soundBreak;
+            document.getElementById('conf-sound-type').value = set.soundType;
+            // Seguridad
+            document.getElementById('conf-sec-autolock').checked = set.autoLock;
+            document.getElementById('conf-sec-confirm').checked = set.confirmDelete;
+            // Formulario cuenta
+            document.getElementById('config-name').value = appState.currentUser.fullName || '';
+            document.getElementById('config-email').value = appState.currentUser.email || '';
+            document.getElementById('config-password-current').value = '';
+            document.getElementById('config-password-new').value = '';
+            document.getElementById('config-password-confirm').value = '';
+            // Estadisticas
+            document.getElementById('stat-panel-tasks').textContent = appState.currentUser.stats.tasksCompleted || 0;
+            document.getElementById('stat-panel-sessions').textContent = appState.currentUser.stats.sessionsCompleted || 0;
+
+            updateAvatarDisplays();
+            applyVisualSettings();
+        }
+
+        function setPresetAvatar(url) {
+            appState.currentUser.avatar = url;
+            saveData();
+            updateAvatarDisplays();
+            showToast('Avatar predeterminado guardado');
+        }
+
+    </script>
+</body>
+</html>
